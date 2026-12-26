@@ -1,0 +1,59 @@
+# Home Assistant package. In secrets.yaml:
+#   car_tracker_url: https://tracker.example.com/v1/latest
+#   car_tracker_auth: Bearer YOUR_API_TOKEN
+rest:
+  - resource: !secret car_tracker_url
+    headers:
+      Authorization: !secret car_tracker_auth
+    scan_interval: 30
+    sensor:
+      - name: Car tracker mode
+        unique_id: car_tracker_mode
+        value_template: "{{ value_json.mode }}"
+        json_attributes: [trusted, link, untrusted, speed_kmh]
+      - name: Car battery voltage
+        unique_id: car_tracker_car_v
+        value_template: "{{ value_json.car_v }}"
+        device_class: voltage
+        unit_of_measurement: V
+      - name: Car tracker battery voltage
+        unique_id: car_tracker_cell_v
+        value_template: "{{ value_json.cell_v }}"
+        device_class: voltage
+        unit_of_measurement: V
+    binary_sensor:
+      - name: Car tracker silent
+        unique_id: car_tracker_silent
+        value_template: "{{ value_json.silent }}"
+        device_class: problem
+
+automation:
+  - id: car_tracker_position
+    alias: Car tracker position
+    triggers:
+      - trigger: state
+        entity_id: sensor.car_tracker_mode
+    conditions: "{{ state_attr('sensor.car_tracker_mode', 'trusted') is mapping }}"
+    actions:
+      - action: device_tracker.see
+        data:
+          dev_id: car
+          gps:
+            - "{{ state_attr('sensor.car_tracker_mode', 'trusted').lat }}"
+            - "{{ state_attr('sensor.car_tracker_mode', 'trusted').lon }}"
+  - id: car_tracker_alert
+    alias: Car tracker alert
+    triggers:
+      - trigger: state
+        entity_id: sensor.car_tracker_mode
+        to: alert
+      - trigger: state
+        entity_id: binary_sensor.car_tracker_silent
+        to: "on"
+    actions:
+      - action: notify.notify # change to your phone's notify action
+        data:
+          title: Car tracker
+          message: >-
+            {{ 'The car moved, lost power or was tampered with.' if is_state('sensor.car_tracker_mode', 'alert')
+               else 'The tracker has stopped reporting.' }}

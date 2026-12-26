@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#161616">
+<title>Car tracker</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/vendor/leaflet.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<form id="login" hidden>
+  <h1>Where's the car?</h1>
+  <label for="password">Password</label>
+  <input id="password" type="password" autocomplete="current-password" required>
+  <button class="primary">Sign in</button>
+  <p id="login-error" role="alert"></p>
+</form>
+
+<div id="app" hidden>
+  <div id="mapwrap">
+    <div id="map" aria-label="Map of the car's position and route"></div>
+    <button id="centre" hidden>Back to car</button>
+  </div>
+
+  <main id="side">
+    <header id="status">
+      <h1 id="headline" aria-live="polite">Loading</h1>
+      <p id="heard"></p>
+      <p id="warning" role="status" hidden></p>
+    </header>
+    <div id="actions">
+      <a id="directions" class="button primary" target="_blank" rel="noopener noreferrer">Get directions</a>
+      <button id="copy">Copy location</button>
+      <button id="clear" hidden>Clear alert</button>
+    </div>
+    <dl id="stats">
+      <div><dt>Car battery</dt><dd id="car-v"></dd><dd id="car-s"></dd></div>
+      <div><dt>Tracker battery</dt><dd id="cell-v"></dd><dd id="cell-s"></dd></div>
+    </dl>
+    <section id="drives" aria-labelledby="drives-h">
+      <h2 id="drives-h">Drives</h2>
+      <p id="nodrives" hidden></p>
+      <ol id="list"></ol>
+    </section>
+    <button id="logout">Sign out</button>
+  </main>
+
+  <section id="transport" aria-label="Route playback">
+    <div id="controls">
+      <div class="group">
+        <button id="prev" aria-label="Previous drive"><svg viewBox="0 0 16 16"><path d="M2 2h2v12H2zM14 2v12L5 8z"/></svg></button>
+        <button id="play" aria-label="Play route"><svg viewBox="0 0 16 16"><path id="playicon" d="M3 1l11 7-11 7z"/></svg></button>
+        <button id="next" aria-label="Next drive"><svg viewBox="0 0 16 16"><path d="M12 2h2v12h-2zM2 2v12l9-6z"/></svg></button>
+        <button id="live" aria-pressed="true">Live</button>
+      </div>
+      <output id="readout"></output>
+      <div class="group" id="ranges" role="group" aria-label="Time range">
+        <button data-s="3600" aria-label="Last hour">1h</button>
+        <button data-s="86400" aria-label="Last 24 hours" aria-pressed="true">24h</button>
+        <button data-s="604800" aria-label="Last 7 days">7d</button>
+        <button data-s="2592000" aria-label="Last 30 days">30d</button>
+      </div>
+    </div>
+    <div id="lanes">
+      <div id="names" aria-hidden="true"><span>Status</span><span>Signal</span><span>Battery</span></div>
+      <div id="track">
+        <canvas id="canvas" aria-hidden="true"></canvas>
+        <input id="scrub" type="range" min="0" max="1000" value="1000" aria-label="Move through the timeline">
+      </div>
+    </div>
+  </section>
+</div>
+<script src="/vendor/leaflet.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
