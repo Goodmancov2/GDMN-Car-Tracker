@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Plan for a cheaper build from ready-made boards: `docs/DEV_BOARD_BUILD.md`.
+
 ## 0.3.0
 - Tracker hardware, Rev A: circuit, four-layer board, parts list, pin map and printed case. Not built, and needs a review before ordering.
 - Car battery cut-off in the board itself, at about 12.3V. The firmware now lets go earlier, at 12.4V.
