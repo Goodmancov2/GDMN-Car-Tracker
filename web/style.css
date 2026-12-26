@@ -1,4 +1,4 @@
-@font-face { font-family: Afacad; src: url(/vendor/afacad.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: Afacad; src: url(vendor/afacad.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
 :root {
   --well: #161616; --panel: #222; --raised: #343434; --line: #454545; --text: #f4f4f4; --soft: #b4b4b4;
   --drive: #7fdc8a; --alert: #ff6a5c; --warn: #ffc24d; --lost: #ff9d4d;

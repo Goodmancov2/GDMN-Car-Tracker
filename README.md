@@ -1,8 +1,18 @@
 # Car tracker
 
+![The web app on a computer, showing a drive](docs/screenshots/desktop.png)
+
+<img src="docs/screenshots/phone-parked.png" width="280" alt="Parked, on a phone"> <img src="docs/screenshots/phone-lost.png" width="280" alt="Lost mode, on a phone">
+
+Screenshots use made-up drives. Map &copy; OpenStreetMap contributors.
+
 - `web/` interface, `server/` VPS server and simulator, `core/` tracker logic in C, `firmware/` ESP32 firmware, `docs/SPEC.md` spec, `hardware/` board and case.
 
 ## Try it
+For a quick look with no server (needs Pillow): `python3 demo/build.py /tmp/demo`, then `python3 -m http.server -d /tmp/demo` and open http://127.0.0.1:8000.
+
+To run the real server:
+
 Needs Python 3.9+ and OpenSSL on Linux or macOS. Use Chrome or Firefox locally; Safari only keeps the login over HTTPS.
 
 ```bash

@@ -232,12 +232,14 @@ function drawLanes() {
   clips(0, "mode", MODE);
   clips(lane, "link", LINK);
 
-  const Y = v => h - 3 - (Math.min(14.8, Math.max(11.6, v)) - 11.6) / 3.2 * (lane - 6);
-  g.fillStyle = "#7a3a34"; g.fillRect(0, Math.round(Y(12.2)), w, 1); // cutoff
+  const wired = rows.some(r => r.car_v !== null), volt = r => wired ? r.car_v : r.cell_v; // no car reading: show the tracker's battery
+  const [low, high, cutoff] = wired ? [11.6, 14.8, 12.2] : [3, 4.3, 3.3];
+  const Y = v => h - 3 - (Math.min(high, Math.max(low, v)) - low) / (high - low) * (lane - 6);
+  g.fillStyle = "#7a3a34"; g.fillRect(0, Math.round(Y(cutoff)), w, 1);
   g.strokeStyle = "#f4f4f4"; g.lineWidth = 1.5; g.beginPath();
-  const volts = rows.filter(r => r.car_v !== null);
-  volts.forEach((r, i) => { const x = X(r.time), y = Y(r.car_v); if (i) { g.lineTo(x, Y(volts[i - 1].car_v)); g.lineTo(x, y); } else g.moveTo(x, y); });
-  if (volts.length) g.lineTo(w, Y(volts[volts.length - 1].car_v));
+  const volts = rows.filter(r => volt(r) !== null);
+  volts.forEach((r, i) => { const x = X(r.time), y = Y(volt(r)); if (i) { g.lineTo(x, Y(volt(volts[i - 1]))); g.lineTo(x, y); } else g.moveTo(x, y); });
+  if (volts.length) g.lineTo(w, Y(volt(volts[volts.length - 1])));
   g.stroke();
 
   if (head !== null) { const x = Math.min(w - 2, Math.max(0, X(head) - 1)); g.fillStyle = "#000"; g.fillRect(x - 1, 0, 4, h); g.fillStyle = "#fff"; g.fillRect(x, 0, 2, h); }

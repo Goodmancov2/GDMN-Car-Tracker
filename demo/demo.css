@@ -1,0 +1,5 @@
+body { display: flex; flex-direction: column; height: 100dvh; }
+#demo { display: flex; align-items: center; justify-content: space-between; gap: 1rem; background: var(--well); padding: 0 0 2px 1rem; }
+#demo span { color: var(--soft); line-height: 1.1; }
+#app { flex: 1; height: auto; min-height: 0; }
+#logout { display: none; }
