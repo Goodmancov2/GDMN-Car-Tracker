@@ -1,6 +1,6 @@
 # Car tracker
 
-- `web/` interface, `server/` VPS server and simulator, `core/` tracker logic in C, `docs/SPEC.md` spec, `hardware/` board and case.
+- `web/` interface, `server/` VPS server and simulator, `core/` tracker logic in C, `firmware/` ESP32 firmware, `docs/SPEC.md` spec, `hardware/` board and case.
 
 ## Try it
 Needs Python 3.9+ and OpenSSL on Linux or macOS. Use Chrome or Firefox locally; Safari only keeps the login over HTTPS.

@@ -1,8 +1,8 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const LINK = { "4g": ["4G", "#74c7ff"], lorawan: ["LoRaWAN", "#ffc24d"], wifi: ["WiFi", "#c3a6ff"] };
-const MODE = { driving: ["Driving", "#7fdc8a", 120], parked: ["Parked", "#8f8f8f", 130000],
-  parked_low: ["Parked, low battery", "#8f8f8f", 390000], alert: ["Alert", "#ff6a5c", 2700] }; // name, colour, longest normal gap
+const MODE = { driving: ["Driving", "#7fdc8a", 120], parked: ["Parked", "#8f8f8f", 11000],
+  parked_low: ["Parked, low battery", "#8f8f8f", 44000], alert: ["Alert", "#ff6a5c", 2700], lost: ["Lost", "#ff9d4d", 5400] }; // name, colour, longest normal gap
 const PLAY = "M3 1l11 7-11 7z", PAUSE = "M3 2h4v12H3zM9 2h4v12H9z";
 
 const map = L.map("map", { zoomControl: false, zoomAnimation: !matchMedia("(prefers-reduced-motion: reduce)").matches }).setView([54, -2.5], 6);
@@ -13,7 +13,7 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
 const route = L.layerGroup().addTo(map);
 
 let latest, rows = [], drives = [], range = 86400, end = 0; // rows run oldest to newest
-let head = null;       // time being viewed, or null for live
+let head = null, losing;       // time being viewed, or null for live
 let follow = true, marker, ghost, timer, player, confirming, request = 0;
 
 const now = () => Date.now() / 1000;
@@ -57,6 +57,7 @@ function showApp() {
 function headline(r) {
   if (r.mode === "alert") return r.tamper ? "Tracker tampered with" : !r.car_power ? "Car power cut" : "Moved with the ignition off";
   if (r.silent) return "Tracker has gone quiet";
+  if (r.mode === "lost") return r.speed_kmh > 5 ? `Lost, moving at ${mph(r.speed_kmh)}` : "Lost, not moving";
   if (r.mode === "driving") return `Driving at ${mph(r.speed_kmh)}`;
   let since = r.time;
   for (let i = rows.length - 1; i >= 0 && rows[i].mode.startsWith("parked"); i--) since = rows[i].time;
@@ -64,7 +65,7 @@ function headline(r) {
 }
 
 function battery(id, v, digits, [level, words]) {
-  $(id + "-v").textContent = `${v.toFixed(digits)} V`;
+  $(id + "-v").textContent = v === null ? "No reading" : `${v.toFixed(digits)} V`;
   $(id + "-s").textContent = words;
   $(id + "-v").parentElement.className = level;
 }
@@ -78,6 +79,8 @@ function drawStatus() {
   if (r.mode === "alert" && r.silent) warn.push("The tracker has also stopped reporting.");
   if (r.untrusted) warn.push("GPS looks wrong. Showing the last position that made sense.");
   else if (!r.fix) warn.push(t ? "No GPS signal. Showing the last known position." : "No GPS position yet.");
+  if (r.lost_wanted && r.mode !== "lost") warn.push("Lost mode is waiting for the tracker. It checks in about once an hour when parked, less often on a low battery.");
+  if (!r.lost_wanted && r.mode === "lost") warn.push("Lost mode turns off at the next report.");
   if (r.mode === "parked_low") warn.push("Tracker battery is low, so it reports less often.");
   $("warning").textContent = warn.join(" "); $("warning").hidden = !warn.length;
 
@@ -88,9 +91,14 @@ function drawStatus() {
   if (r.clear_pending) $("clear").textContent = "Clears at the next report";
   else if (!confirming) $("clear").textContent = "Clear alert";
 
-  battery("car", r.car_v, 1, r.car_v >= 13.2 ? ["", "Charging"] : r.car_v >= 12.4 ? ["", "Healthy"]
+  if (!losing) $("lost").textContent = r.lost_wanted ? "Turn off lost mode" : "Car is lost";
+  $("lost").setAttribute("aria-pressed", String(r.lost_wanted));
+
+  battery("car", r.car_v, 1, r.car_v === null ? ["", "Not connected"] : r.car_v >= 13.2 ? ["", "Charging"] : r.car_v >= 12.4 ? ["", "Healthy"]
     : r.car_v >= 12.2 ? ["low", "Getting low"] : ["bad", "Low, may not start"]);
-  battery("cell", r.cell_v, 2, r.charging ? ["", "Charging"] : r.cell_v >= 3.2 ? ["", "Healthy"]
+  const pct = r.cell_pct;
+  battery("cell", r.cell_v, 2, pct ? [pct >= 30 ? "" : pct >= 20 ? "low" : "bad", `${pct}%${r.charging ? ", charging" : ""}`]
+    : r.charging ? ["", "Charging"] : r.cell_v >= 3.2 ? ["", "Healthy"]
     : r.cell_v >= 3.1 ? ["low", "Getting low"] : ["bad", "Low"]);
 }
 
@@ -227,8 +235,9 @@ function drawLanes() {
   const Y = v => h - 3 - (Math.min(14.8, Math.max(11.6, v)) - 11.6) / 3.2 * (lane - 6);
   g.fillStyle = "#7a3a34"; g.fillRect(0, Math.round(Y(12.2)), w, 1); // cutoff
   g.strokeStyle = "#f4f4f4"; g.lineWidth = 1.5; g.beginPath();
-  rows.forEach((r, i) => { const x = X(r.time), y = Y(r.car_v); if (i) { g.lineTo(x, Y(rows[i - 1].car_v)); g.lineTo(x, y); } else g.moveTo(x, y); });
-  if (rows.length) g.lineTo(w, Y(rows[rows.length - 1].car_v));
+  const volts = rows.filter(r => r.car_v !== null);
+  volts.forEach((r, i) => { const x = X(r.time), y = Y(r.car_v); if (i) { g.lineTo(x, Y(volts[i - 1].car_v)); g.lineTo(x, y); } else g.moveTo(x, y); });
+  if (volts.length) g.lineTo(w, Y(volts[volts.length - 1].car_v));
   g.stroke();
 
   if (head !== null) { const x = Math.min(w - 2, Math.max(0, X(head) - 1)); g.fillStyle = "#000"; g.fillRect(x - 1, 0, 4, h); g.fillStyle = "#fff"; g.fillRect(x, 0, 2, h); }
@@ -290,7 +299,7 @@ async function refresh() {
     $("warning").textContent = latest ? "Can't reach the server, so this may be out of date. Retrying." : "Check your connection. Retrying.";
     $("warning").hidden = false;
   }
-  timer = setTimeout(refresh, 15000);
+  timer = setTimeout(refresh, latest && latest.mode === "lost" ? 5000 : 15000);
 }
 
 $("login").addEventListener("submit", async e => {
@@ -314,6 +323,20 @@ $("clear").addEventListener("click", async () => {
     if (!r.ok) throw new Error("server");
     latest.clear_pending = true; drawStatus();
   } catch (e) { if (e.message !== "signed out") $("clear").textContent = "Didn't clear. Try again"; }
+});
+$("lost").addEventListener("click", async () => {
+  const on = !latest.lost_wanted;
+  if (!losing) {
+    $("lost").textContent = on ? "Tap again to track it" : "Tap again to turn off";
+    losing = setTimeout(() => { losing = null; if (latest) drawStatus(); }, 5000);
+    return;
+  }
+  clearTimeout(losing); losing = null;
+  try {
+    const r = await api("/v1/lost", { on });
+    if (!r.ok) throw new Error("server");
+    latest.lost_wanted = on; drawStatus();
+  } catch (e) { if (e.message !== "signed out") $("lost").textContent = "Didn't change. Try again"; }
 });
 $("copy").addEventListener("click", async () => {
   const t = latest.trusted;

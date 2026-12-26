@@ -1,6 +1,7 @@
 # Home Assistant package. In secrets.yaml:
 #   car_tracker_url: https://tracker.example.com/v1/latest
 #   car_tracker_auth: Bearer YOUR_API_TOKEN
+#   car_tracker_lost_url: https://tracker.example.com/v1/lost
 rest:
   - resource: !secret car_tracker_url
     headers:
@@ -26,6 +27,19 @@ rest:
         unique_id: car_tracker_silent
         value_template: "{{ value_json.silent }}"
         device_class: problem
+
+switch:
+  - platform: rest
+    name: Car lost mode
+    unique_id: car_tracker_lost
+    resource: !secret car_tracker_lost_url
+    state_resource: !secret car_tracker_url
+    headers:
+      Authorization: !secret car_tracker_auth
+      Content-Type: application/json
+    body_on: '{"on": true}'
+    body_off: '{"on": false}'
+    is_on_template: "{{ value_json.lost_wanted }}"
 
 automation:
   - id: car_tracker_position

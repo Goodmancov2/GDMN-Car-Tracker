@@ -1,7 +1,7 @@
 @font-face { font-family: Afacad; src: url(/vendor/afacad.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
 :root {
   --well: #161616; --panel: #222; --raised: #343434; --line: #454545; --text: #f4f4f4; --soft: #b4b4b4;
-  --drive: #7fdc8a; --alert: #ff6a5c; --warn: #ffc24d;
+  --drive: #7fdc8a; --alert: #ff6a5c; --warn: #ffc24d; --lost: #ff9d4d;
   color-scheme: dark;
 }
 *, .leaflet-container * { box-sizing: border-box; border-radius: 0 !important; }
@@ -42,6 +42,7 @@ button svg { width: 16px; height: 16px; fill: currentColor; }
 .car { background: var(--text); border: 4px solid #000; outline: 2px solid var(--text); }
 .car.driving { background: var(--drive); }
 .car.alert { background: var(--alert); }
+.car.lost { background: var(--lost); }
 .car.old { background: #777; }
 .ghost { background: var(--warn); border: 2px solid #000; }
 
@@ -49,12 +50,13 @@ button svg { width: 16px; height: 16px; fill: currentColor; }
 #status { padding: 1rem 1rem .9rem; background: var(--raised); }
 #status.driving { background: var(--drive); color: #000; }
 #status.alert { background: var(--alert); color: #000; }
+#status.lost { background: var(--lost); color: #000; }
 #headline { font-size: 2.25rem; line-height: 1; font-weight: 700; letter-spacing: -.02em; text-wrap: balance; }
 #heard { margin-top: .4rem; }
 #warning { margin-top: .6rem; font-weight: 600; }
 #actions { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; background: var(--well); padding-block: 2px; }
 #actions > * { min-height: 52px; }
-#clear { grid-column: 1 / -1; }
+#clear, #lost { grid-column: 1 / -1; }
 #stats { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; background: var(--well); padding-bottom: 2px; }
 #stats div { background: var(--panel); padding: .7rem 1rem; }
 dt, #stats dd:last-child { color: var(--soft); }

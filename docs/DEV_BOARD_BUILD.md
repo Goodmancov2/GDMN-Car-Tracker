@@ -1,6 +1,6 @@
 # Dev board build
 
-Same tracker, made from ready-made boards. Plan only: nothing here has been bought, wired or tested.
+Same tracker, made from ready-made boards. The firmware is in `firmware/`. Nothing here has been wired or tested yet.
 
 ```
 Ignition fuse -> 2A in-line fuse -> 12V to 5V converter -> 45C thermal switch -> LILYGO VBUS and GND
@@ -23,7 +23,7 @@ LILYGO -> SX1262 LoRa module (SPI) and LIS3DH motion sensor (I2C)
 | 12V to 5V 3A car hardwire kit | $9 to 13 |
 | KSD9700 thermal switch, 45C, normally **closed**, 5A | $4 |
 | Name-brand 18650 Li-ion cell, 3000mAh or more, 4.2V type | $8, estimate |
-| 2A in-line fuse and holder, 0.5mm2 wire, 1k resistors, printed box, foam | $15, estimate |
+| 2A in-line fuse and holder, 0.5mm2 wire, 10k and 20k resistors, printed box, foam | $15, estimate |
 | **Total** | **about $90 to 110** |
 
 Plus a data SIM. The modem is 4G only, with no 2G or 3G fallback. Bands: 1/2/3/4/5/7/8/12/13/18/19/20/25/26/28/66 and 34/38/39/40/41.
@@ -46,7 +46,7 @@ Plus a data SIM. The modem is 4G only, with no 2G or 3G fallback. Bands: 1/2/3/4
 | SX1262 BUSY, DIO1 | LILYGO GPIO16, 15 | |
 | LIS3DH SDA, SCL | LILYGO GPIO3, GPIO2 | the QWIIC socket |
 | LIS3DH INT1 | LILYGO GPIO14 | wakes from sleep |
-| 5V input through a divider | LILYGO GPIO9 | shows the ignition is on |
+| 5V input through 10k, with 20k from GPIO9 to ground | LILYGO GPIO9 | shows the ignition is on |
 
 - These are camera pins, so they are free only with no camera fitted.
 - GPS stays dead until the modem gets `AT+CGDRT=1,1` and `AT+CGSETV=1,1`.
@@ -54,8 +54,9 @@ Plus a data SIM. The modem is 4G only, with no 2G or 3G fallback. Bands: 1/2/3/4
 ## Power
 - **Feed it from an ignition fuse only.** Parked, it then takes nothing from the car, and the 18650 does all the work. If the hardwire kit has
   separate permanent and ignition wires, join both to the ignition feed.
-- Parked estimate: 0.15mA for the board (its maker's figure), about 0.8mA for a beacon every 10 seconds (0.2s awake at 40mA) and one report
-  a day comes to about 0.8Ah a month. A 3Ah cell covers that. Measure it before trusting it.
+- Parked estimate: 0.15mA for the board (its maker's figure), about 0.8mA for a beacon every 10 seconds (0.2s awake at 40mA) and a report
+  an hour (about 0.6mAh each) comes to about 1.1Ah a month. A 2.8Ah cell covers that. Without the motion sensor it has to
+  run the GPS at every check-in, which could roughly double that. Measure it before trusting it.
 - If it measures much higher, beacon less often, or add an nRF52840 board (about $12) just for the beacon.
 - Live tracking in an alert would last roughly a day on the cell, then slow down.
 - Charging is up to 0.5A, so an hour of driving replaces about two to three weeks of parking.
@@ -75,5 +76,8 @@ Plus a data SIM. The modem is 4G only, with no 2G or 3G fallback. Bands: 1/2/3/4
 6. **Car:** a week in the car on ignition power, then hide it.
 
 ## What carries over
-The server, web page, packet format and modes in `core/` stay as they are. Set `car_power` to follow ignition, so the borrowing logic never runs.
-The beacon interval in `core/` changes from 2 to 10 seconds when parked. New work is the ESP32 firmware and a smaller case.
+The server, web page, packet format and modes in `core/` stay as they are. An ignition feed cannot tell "off" from "cut", so there is
+no alert for a cut wire, and the car battery voltage is not measured. Still to do: LoRa, WiFi, updates over the air and a smaller case.
+
+To charge from an always-live fuse as well, add a switch the ESP32 controls and separate ignition and car battery sensing. GPIO36 is
+kept free for the switch. A plain always-live feed would draw from the car all the time.

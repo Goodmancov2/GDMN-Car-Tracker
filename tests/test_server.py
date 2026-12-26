@@ -42,6 +42,20 @@ class T(unittest.TestCase):
         self.assertEqual((r["seq"], r["time"], r["lat"], r["lon"], r["car_v"], r["cell_v"], r["ignition"]),
                          (70000, 1798243200, 51.5007, -0.1246, 14.2, 3.34, True))
 
+    def test_gps_and_beacon_code(self):
+        with tempfile.TemporaryDirectory() as d:
+            subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-fsanitize=address,undefined",
+                            ROOT / "tests/test_nmea.c", ROOT / "core/nmea.c", "-lm", "-o", d + "/t"], check=True)
+            subprocess.run([d + "/t"], check=True)
+
+    def test_firmware_against_a_pretend_car(self):
+        with tempfile.TemporaryDirectory() as d:
+            subprocess.run(["cc", "-std=gnu11", "-O1", "-Wall", "-Wextra", "-Werror", "-Wno-clobbered", "-fsanitize=address,undefined",
+                            "-I", ROOT / "tests/fake", "-I", ROOT / "core", ROOT / "tests/test_firmware.c", ROOT / "firmware/main/main.c",
+                            ROOT / "core/tracker.c", ROOT / "core/nmea.c", "-lm", "-o", d + "/t"], check=True)
+            out = subprocess.run([d + "/t"], capture_output=True, text=True)
+            self.assertEqual(out.returncode, 0, out.stdout[-2000:] + out.stderr[-2000:])
+
     def test_auth(self):
         self.assertEqual(self.up(pkt(1), b"x" * 32)[0], 401)
         self.assertEqual(self.call("/v1/latest")[0], 401)
@@ -75,6 +89,24 @@ class T(unittest.TestCase):
         self.assertTrue(self.up(pkt(3, mode=3))[1]["clear_alert"])
         self.assertFalse(self.up(pkt(4, mode=1))[1]["clear_alert"])
         self.assertFalse(self.up(pkt(5, mode=3))[1]["clear_alert"])
+
+    def test_lost_mode(self):
+        self.up(pkt(1, mode=1))
+        self.assertEqual(self.call("/v1/lost", b'{"on":true}')[0], 401)
+        self.assertEqual(self.call("/v1/lost", b'{"on":1}', AUTH)[0], 400)
+        self.assertEqual(self.call("/v1/lost", b'{"on":true}', AUTH)[0], 200)
+        self.assertTrue(self.call("/v1/latest", headers=AUTH)[1]["lost_wanted"])
+        _, r, h = self.up(pkt(2, mode=1))
+        self.assertTrue(r["lost"])
+        self.assertEqual(h["X-Signature"], hmac.new(KEY, b"down" + struct.pack("<I", 2) + b"2", hashlib.sha256).hexdigest())
+        self.assertTrue(self.up(pkt(2, mode=1))[1]["lost"])  # a retry still learns it
+        self.assertTrue(self.up(pkt(3, mode=4))[1]["lost"])  # stays on
+        self.call("/v1/lost", b'{"on":false}', AUTH)
+        self.assertFalse(self.up(pkt(4, mode=4))[1]["lost"])
+
+    def test_unmeasured_values(self):
+        r = S.decode(S.PACKET.pack(1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 200, 0))
+        self.assertIsNone(r["car_v"]); self.assertIsNone(r["cell_pct"])
 
     def test_web_login(self):
         page = urllib.request.urlopen(f"http://127.0.0.1:{self.srv.server_port}/")

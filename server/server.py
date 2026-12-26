@@ -7,9 +7,9 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 PACKET = struct.Struct("<BBBIIiiBBBBB")
-MODES = ["driving", "parked", "parked_low", "alert"]
+MODES = ["driving", "parked", "parked_low", "alert", "lost"]
 FLAGS = ["fix", "untrusted", "ignition", "car_power", "charging", "tamper"]
-EXPECTED_S = {"driving": 15, "parked": 86400, "parked_low": 259200, "alert": 1800}
+EXPECTED_S = {"driving": 15, "parked": 7200, "parked_low": 28800, "alert": 1800, "lost": 3600}
 MAX_BODY = 65536
 MAX_KMH = 300
 SESSION_S = 30 * 86400
@@ -29,9 +29,9 @@ SECURITY = (("X-Content-Type-Options", "nosniff"), ("Cache-Control", "no-store")
 def decode(raw):
     if len(raw) != PACKET.size or raw[0] != 1 or raw[2] >= len(MODES):
         raise ValueError("bad packet")
-    _, flags, mode, seq, ts, lat, lon, speed, hdop, car, cell, _ = PACKET.unpack(raw)
+    _, flags, mode, seq, ts, lat, lon, speed, hdop, car, cell, pct = PACKET.unpack(raw)
     r = {"seq": seq, "time": ts, "mode": MODES[mode], "speed_kmh": speed, "hdop": hdop / 10,
-         "car_v": car / 10, "cell_v": round(cell * 0.02, 2)}
+         "car_v": car / 10 if car else None, "cell_v": round(cell * 0.02, 2), "cell_pct": pct or None}
     r.update({name: bool(flags >> i & 1) for i, name in enumerate(FLAGS)})
     r["lat"], r["lon"] = (lat / 1e7, lon / 1e7) if r["fix"] else (None, None)
     if r["fix"] and not (abs(r["lat"]) <= 90 and abs(r["lon"]) <= 180):
@@ -78,6 +78,7 @@ class Store:
         with self.lock:
             rows = self._rows(limit=500)
             pending = self.db.execute("SELECT 1 FROM kv WHERE k='clear'").fetchone() is not None
+            lost = self._lost()
         if not rows:
             return None
         now, last = time.time(), rows[0]
@@ -85,12 +86,24 @@ class Store:
         heard = max(r["received"] for r in rows)
         return {**last, "silent": now - heard > max(300, 1.5 * EXPECTED_S[last["mode"]]),
                 "last_heard": heard,
-                "clear_pending": pending and last["mode"] == "alert",
+                "clear_pending": pending and last["mode"] == "alert", "lost_wanted": lost,
                 "trusted": good and {k: good[k] for k in ("lat", "lon", "time", "link")}}
 
     def history(self, limit, since=0):
         with self.lock:
             return self._rows("WHERE json_extract(data, '$.time') >= ?", (since,), limit)
+
+    def _lost(self):
+        return self.db.execute("SELECT 1 FROM kv WHERE k='lost'").fetchone() is not None
+
+    def lost(self):
+        with self.lock:
+            return self._lost()
+
+    def set_lost(self, on):
+        with self.lock:
+            self.db.execute("INSERT OR REPLACE INTO kv VALUES('lost','1')" if on else "DELETE FROM kv WHERE k='lost'")
+            self.db.commit()
 
     def set_clear(self):
         with self.lock:
@@ -197,9 +210,9 @@ def make_server(store, device_key, ttn_secret, api_token, web_password, host="12
                     r = decode(raw)
                     new = store.add(r, "wifi" if self.headers.get("X-Link") == "wifi" else "4g")
                     # Signed with the sequence number, so an old reply cannot be replayed.
-                    clear = b"1" if store.pending_clear(r["mode"]) and new else b"0"
-                    msg = b"down" + struct.pack("<I", r["seq"]) + clear
-                    return self.reply(200, {"new": new, "clear_alert": clear == b"1"},
+                    clear, lost = store.pending_clear(r["mode"]) and new, store.lost()
+                    msg = b"down" + struct.pack("<I", r["seq"]) + b"%d" % (clear + 2 * lost)
+                    return self.reply(200, {"new": new, "clear_alert": clear, "lost": lost},
                                       [("X-Signature", hmac.new(device_key, msg, hashlib.sha256).hexdigest())])
                 if self.path == "/v1/ttn":
                     if not self.secret_ok("X-Webhook-Secret", ttn_secret):
@@ -214,6 +227,14 @@ def make_server(store, device_key, ttn_secret, api_token, web_password, host="12
                     if not self.signed_in():
                         return self.reply(401, {"error": "unauthorised"})
                     store.set_clear()
+                    return self.reply(200, {"ok": True})
+                if self.path == "/v1/lost":
+                    if not self.signed_in():
+                        return self.reply(401, {"error": "unauthorised"})
+                    on = json.loads(raw)["on"]
+                    if not isinstance(on, bool):
+                        raise ValueError("on must be true or false")
+                    store.set_lost(on)
                     return self.reply(200, {"ok": True})
             except (ValueError, KeyError, TypeError, OverflowError, binascii.Error):
                 return self.reply(400, {"error": "bad request"})

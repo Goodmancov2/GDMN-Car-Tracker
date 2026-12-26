@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
+- **Lost mode:** a button in the web page and a Home Assistant switch. The tracker then reports every 5 seconds while moving and every 5 minutes while still, and slows down as its battery drops.
+- First firmware for the LILYGO T-SIM7670G-S3 Standard: Find My beacon, GPS, 4G, sleep, motion alerts and lost mode. Compiles, but has not run on a real board.
+- Parked check-ins are now hourly instead of daily, so lost mode starts within about an hour.
+- The tracker battery shows a percentage. The car battery says "No reading" when it is not wired.
+- The firmware's decisions are tested on a PC against a pretend car.
 - Plan for a cheaper build from ready-made boards: `docs/DEV_BOARD_BUILD.md`.
 
 ## 0.3.0

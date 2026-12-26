@@ -29,11 +29,11 @@ void trk_encode(const trk_report_t *r, uint8_t o[TRK_PACKET_LEN]) {
     o[20] = r->hdop_x10;
     o[21] = scale(r->car_mv, 100);
     o[22] = scale(r->cell_mv, 20);
-    o[23] = 0; // reserved
+    o[23] = r->cell_pct;
 }
 
 bool trk_decode(const uint8_t *in, size_t len, trk_report_t *r) {
-    if (len != TRK_PACKET_LEN || in[0] != TRK_VERSION || in[2] > MODE_ALERT) return false;
+    if (len != TRK_PACKET_LEN || in[0] != TRK_VERSION || in[2] > MODE_LOST) return false;
     r->flags = in[1];
     r->mode = in[2];
     r->seq = get32(in + 3);
@@ -44,6 +44,7 @@ bool trk_decode(const uint8_t *in, size_t len, trk_report_t *r) {
     r->hdop_x10 = in[20];
     r->car_mv = (uint16_t)(in[21] * 100);
     r->cell_mv = (uint16_t)(in[22] * 20);
+    r->cell_pct = in[23];
     return true;
 }
 
@@ -53,8 +54,10 @@ trk_output_t trk_step(trk_state_t *s, const trk_input_t *in) {
     bool threat = in->tamper || !in->car_power ||
                   (!in->ignition && (in->motion_s >= MOTION_ALERT_S || in->moved_m >= MOVED_ALERT_M));
 
+    // Lost mode belongs to the owner, so nothing on the car can end it.
     // Alert latches: starting the car does not clear it, only the owner can.
-    if (threat) s->mode = MODE_ALERT;
+    if (in->lost) s->mode = MODE_LOST;
+    else if (threat) s->mode = MODE_ALERT;
     else if (s->mode == MODE_ALERT && !in->clear_alert) { /* stay */ }
     else if (in->ignition) s->mode = MODE_DRIVING;
     else if (in->cell_pct < CELL_LOW_PCT) s->mode = MODE_PARKED_LOW;
@@ -72,8 +75,14 @@ trk_output_t trk_step(trk_state_t *s, const trk_input_t *in) {
     o.charge = o.use_car_feed && in->cell_temp_c > 0 && in->cell_temp_c < 45 && in->cell_pct < 100;
     switch (s->mode) {
     case MODE_DRIVING:    o.report_s = 15;    o.beacon_ms = 2000; break;
-    case MODE_PARKED:     o.report_s = 86400; o.beacon_ms = 2000; break;
-    case MODE_PARKED_LOW: o.report_s = 259200; o.beacon_ms = 8000; break;
+    case MODE_PARKED:     o.report_s = 3600;  o.beacon_ms = 10000; break;
+    case MODE_PARKED_LOW: o.report_s = 21600; o.beacon_ms = 10000; break;
+    case MODE_LOST: // as live as the battery allows
+        o.report_s = in->ignition ? 5
+                   : in->cell_pct >= 50 ? (in->moving ? 5 : 300)
+                   : in->cell_pct >= CELL_LOW_PCT ? (in->moving ? 30 : 900) : 3600;
+        o.beacon_ms = in->ignition || in->moving ? 2000 : 10000;
+        break;
     default: // live while there is power, then stretch what is left
         o.report_s = (in->ignition || in->cell_pct >= 50) ? 30 : in->cell_pct >= CELL_LOW_PCT ? 300 : 1800;
         o.beacon_ms = 2000;

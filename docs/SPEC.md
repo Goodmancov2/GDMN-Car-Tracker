@@ -47,9 +47,16 @@ WiFi is already a link, so no board change is needed. Every link sends the same 
 | Mode | Reports |
 |---|---|
 | Driving | 15s |
-| Parked | daily |
-| Parked, low cell | every 3 days |
+| Parked | hourly |
+| Parked, low cell | every 6 hours |
 | Alert | 30s, then 5 minutes below 50%, 30 minutes below 20% |
+
+| Lost, moving or ignition on | 5s, then 30s below 50%, hourly below 20% on the cell |
+| Lost, still | 5 minutes, then 15 minutes below 50%, hourly below 20% |
+
+Lost mode is switched on and off by the owner in the web page or Home Assistant, and nothing on the car can end it. The tracker
+learns of it in the signed reply to its next report, so a parked car can take up to an hour, or six on a low cell. LoRaWAN reports
+do not carry it yet.
 
 Alert starts on 60s of motion or 150m of movement with the ignition off, on tamper, or on loss of car power. Only the
 owner clears it. Disconnecting the car battery for servicing will therefore raise an alert.

@@ -38,12 +38,17 @@ def drive(start, minutes, back=False):
         send(start + i * 15, DRIVING, *road(f), round(32 + 14 * math.sin(i / 3)), 142, lora=.4 < f < .6 and i % 4 == 0)
 
 
+def park(start, until, f, car):  # hourly check-ins
+    for t in range(start, until, 3600):
+        send(t, PARKED, *road(f), 0, car)
+
+
 drive(now - 20 * 3600, 14)
-send(now - 20 * 3600 + 900, PARKED, *road(1), 0, 127)
+park(now - 20 * 3600 + 900, now - 11 * 3600, 1, 127)
 drive(now - 11 * 3600, 17, back=True)
-send(now - 11 * 3600 + 1080, PARKED, *road(0), 0, 127)
+park(now - 11 * 3600 + 1080, now - 5 * 3600, 0, 127)
 drive(now - 5 * 3600, 12)
-send(now - 5 * 3600 + 780, PARKED, *road(1), 0, 126)
+park(now - 5 * 3600 + 780, now - 600, 1, 126)
 if not o.no_theft:
     for i in range(21):
         send(now - 600 + i * 30, ALERT, *(v + d * i for v, d in zip(road(1), (.0009, .0004))), 30, 125)
