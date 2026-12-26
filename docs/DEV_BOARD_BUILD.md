@@ -3,7 +3,7 @@
 Same tracker, made from ready-made boards. Plan only: nothing here has been bought, wired or tested.
 
 ```
-Ignition fuse -> 1A in-line fuse -> 12V to 5V converter -> 45C thermal switch -> LILYGO VBUS and GND
+Ignition fuse -> 2A in-line fuse -> 12V to 5V converter -> 45C thermal switch -> LILYGO VBUS and GND
 LILYGO -> SX1262 LoRa module (SPI) and LIS3DH motion sensor (I2C)
 ```
 
@@ -23,10 +23,20 @@ LILYGO -> SX1262 LoRa module (SPI) and LIS3DH motion sensor (I2C)
 | 12V to 5V 3A car hardwire kit | $9 to 13 |
 | KSD9700 thermal switch, 45C, normally **closed**, 5A | $4 |
 | Name-brand 18650 Li-ion cell, 3000mAh or more, 4.2V type | $8, estimate |
-| 1A in-line fuse and holder, 0.5mm2 wire, 1k resistors, printed box, foam | $15, estimate |
+| 2A in-line fuse and holder, 0.5mm2 wire, 1k resistors, printed box, foam | $15, estimate |
 | **Total** | **about $90 to 110** |
 
 Plus a data SIM. The modem is 4G only, with no 2G or 3G fallback. Bands: 1/2/3/4/5/7/8/12/13/18/19/20/25/26/28/66 and 34/38/39/40/41.
+
+### UK sources, December 2026
+| Part | Where | Seen at |
+|---|---|---|
+| T-SIM7670G-S3 Standard | amazon.co.uk/dp/B0GJCGZX3Y or lilygo.cc | $39.45 at LILYGO |
+| SX1262 868MHz module for Pico, with antenna | The Pi Hut | 14.40 GBP |
+| SparkFun LIS3DH (Qwiic), SEN-29528 | The Pi Hut | 4.80 to 5.60 GBP |
+| USB-C hardwire kit with fuse taps | dashcams.co.uk | price not seen |
+| KSD9700, 45C, normally closed | ebay.co.uk/itm/402122639921 | about 9.53 GBP |
+| Samsung 35E or 30Q | cellsupply.co.uk, nubattery.co.uk | 3.10 to 6.99 GBP |
 
 ## Wiring
 | From | To | Note |
@@ -54,7 +64,7 @@ Plus a data SIM. The modem is 4G only, with no 2G or 3G fallback. Bands: 1/2/3/4
 - LILYGO says **no LiFePO4** on this board. Li-ion copes worse with heat, so the box must stay shaded, low in the cabin and out of the dashboard.
 - Tape the thermal switch to the cell. It cuts the 5V when hot, and the tracker carries on from the cell. These switches vary by about 5C.
 - Nothing here stops charging below 0C. Fit a 0C cut-off or accept the risk only where the cabin never freezes.
-- Fuse within 150mm of the tap. Pull the car fuse first. Have someone qualified check the wiring before it is fitted.
+- Use a 2A fuse: 5V at 2A peaks draws close to 1A from the car, so a 1A fuse could blow in normal use. Fit it within 150mm of the tap. Pull the car fuse first. Have someone qualified check the wiring before it is fitted.
 
 ## Order of work
 1. **Bench, 4G and GPS:** LILYGO on USB. Get a fix outdoors and one signed report on the server.
