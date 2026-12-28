@@ -34,3 +34,6 @@ Open http://127.0.0.1:8080. Run the tests (needs a C compiler) with `python3 tes
 
 The simulator writes to the real history, so don't point it at the live server.
 Map tiles come from OpenStreetMap, which can therefore see which area your browser is viewing.
+
+## Licence
+Free for personal, hobby, research and other non-commercial use under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). No commercial use. Third-party parts keep their own licences, listed in [NOTICE](NOTICE).

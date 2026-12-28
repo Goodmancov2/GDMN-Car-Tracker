@@ -1,0 +1,8 @@
+Required Notice: Copyright 2026 Goodmancov2 (https://github.com/Goodmancov2/GDMN-Car-Tracker)
+
+"Software" in LICENSE.md covers everything in this repository, including the firmware, board, case and documents, except:
+
+- web/vendor/leaflet.js and leaflet.css: BSD 2-Clause, see web/vendor/leaflet-LICENSE
+- web/vendor/afacad.woff2: SIL Open Font License 1.1, see web/vendor/afacad-LICENSE
+- Map images in docs/screenshots: (c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright
+- Parts from the KiCad libraries used in hardware/board: CC BY-SA 4.0 with the KiCad library exception

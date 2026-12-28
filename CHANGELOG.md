@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Added a licence: free for non-commercial use only (PolyForm Noncommercial 1.0.0).
 - Added a demo of the web app with made-up drives that needs no server, and screenshots in the README.
 - The timeline shows the tracker's battery when the car battery is not wired.
 
